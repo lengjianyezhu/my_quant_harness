@@ -1,0 +1,32 @@
+# 架构约束 - 机器可执行的规则
+# 违反 REJECT 规则的代码将被直接拒绝
+rules:
+  - name: "no_eval"
+    pattern: "\\beval\\("
+    action: "REJECT"
+    message: "禁止使用 eval()，存在安全风险"
+
+  - name: "no_exec"
+    pattern: "\\bexec\\("
+    action: "REJECT"
+    message: "禁止使用 exec()，存在安全风险"
+
+  - name: "no_print"
+    pattern: "print\\("
+    action: "WARN"
+    message: "生产代码中不应使用 print()，请使用 logging"
+
+  - name: "function_docstring"
+    pattern: "def \\w+\\([^)]*\\):\\s*\\n\\s*\"\"\""
+    action: "WARN"
+    message: "函数缺少 docstring"
+
+  - name: "type_hint"
+    pattern: "def \\w+\\([^:)]+:[^)]+\\) -> [^:]+:"
+    action: "WARN"
+    message: "函数缺少类型注解"
+
+  - name: "no_hardcoded_paths"
+    pattern: "= ['\"]/.*['\"]"
+    action: "WARN"
+    message: "避免硬编码绝对路径"
