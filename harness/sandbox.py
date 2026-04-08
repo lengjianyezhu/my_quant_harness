@@ -132,3 +132,56 @@ class Sandbox:
                 error=f"解析失败: {str(e)}",
                 execution_time_ms=(time.time() - start_time) * 1000
             )
+
+    def run_pytest(self, test_path: str = "", timeout_seconds: int = 30) -> ExecutionResult:
+        """运行 pytest 测试"""
+        start_time = time.time()
+        test_abs_path = Path(test_path).resolve()
+
+        # 确保测试文件存在
+        if not test_abs_path.exists():
+            return ExecutionResult(
+                success=False,
+                output="",
+                error=f"测试文件不存在: {test_path}",
+                execution_time_ms=0
+            )
+        # 关键修复：将项目根目录添加到 PYTHONPATH
+        project_root = self.work_dir.parent.resolve()  # outputs 的父目录
+        env = os.environ.copy()
+        pythonpath = env.get('PYTHONPATH', '')
+        env['PYTHONPATH'] = str(project_root) + (':' + pythonpath if pythonpath else '')
+
+        try:
+            result = subprocess.run(
+                ["python", "-m", "pytest", str(test_abs_path), "-v", "--tb=short"],
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds,
+                cwd=str(self.work_dir.resolve())  # 确保使用绝对路径
+            )
+
+            # 解析测试结果
+            passed = result.returncode == 0
+
+            return ExecutionResult(
+                success=passed,
+                output=result.stdout,
+                error=result.stderr if not passed else None,
+                execution_time_ms=(time.time() - start_time) * 1000
+            )
+
+        except subprocess.TimeoutExpired:
+            return ExecutionResult(
+                success=False,
+                output="",
+                error=f"测试超时 ({timeout_seconds}秒)",
+                execution_time_ms=timeout_seconds * 1000
+            )
+        except Exception as e:
+            return ExecutionResult(
+                success=False,
+                output="",
+                error=str(e),
+                execution_time_ms=(time.time() - start_time) * 1000
+            )
